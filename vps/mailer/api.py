@@ -285,6 +285,16 @@ class Handler(BaseHTTPRequestHandler):
                                  "action_created": action_created})
                 return
 
+            # 本地还没有这条打卡记录：让看板在 75 秒后单独核验本人一次。
+            # 这是「晚打卡」唯一的补采机会——晨间统采早已跑完，不会再查第二遍。
+            if self.board is not None:
+                try:
+                    self.board.enqueue_verify(
+                        event_id=str(event_id or task_id or ""),
+                        attendance_date=date, device_id=device_id)
+                except Exception as exc:            # noqa: BLE001
+                    log.warning("通知看板登记单次核验失败：%s", exc)
+
             decision, dedupe_id = self.alerts.observe(device_id, date, task_id)
             log.info("待确认提醒 device=%s date=%s decision=%s", device_id, date, decision)
             if decision in ("suppress", "closed"):

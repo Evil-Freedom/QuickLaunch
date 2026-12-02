@@ -114,3 +114,16 @@ class BoardClient:
         body = json.dumps({"device_id": device_id, "event_time": int(event_time),
                            "type": type_}, ensure_ascii=False).encode("utf-8")
         return self._request("POST", "/internal/morning/plan", body)
+
+    def enqueue_verify(self, event_id: str, attendance_date: str, device_id: str) -> dict | None:
+        """告诉看板「这个人刚打卡了，请稍后单独核验一次」。
+
+        为什么不在 mailer 里自己延迟重查：
+            考勤数据只有一个来源（看板库）。mailer 自己重查等于绕开统一采集，
+            又会出现两套结论。看板在 75 秒后用自己的 OAuth 查本人，
+            命中后回调本服务，走既有的 checkin_success 分支。
+        """
+        body = json.dumps({"device_id": device_id,
+                           "attendance_date": attendance_date,
+                           "event_id": event_id}, ensure_ascii=False).encode("utf-8")
+        return self._request("POST", "/internal/verify/enqueue", body)
