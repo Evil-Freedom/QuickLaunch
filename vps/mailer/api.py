@@ -291,8 +291,10 @@ class Handler(BaseHTTPRequestHandler):
             # 否则「确认→回调→无证据→再入队」会形成无限循环。
             if self.board is not None and str(payload.get("trigger") or "") != "board_verify":
                 try:
+                    # event_id 为空时用「设备+日期」稳定键：原来传空串会让看板
+                    # 按时间戳兜底生成新 id，每次重复提醒都造一条新事件再查一次
                     self.board.enqueue_verify(
-                        event_id=str(event_id or task_id or ""),
+                        event_id=str(event_id or task_id or f"{device_id}-{date}-checkin"),
                         attendance_date=date, device_id=device_id)
                 except Exception as exc:            # noqa: BLE001
                     log.warning("通知看板登记单次核验失败：%s", exc)
