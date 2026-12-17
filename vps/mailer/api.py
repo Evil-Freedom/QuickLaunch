@@ -287,7 +287,9 @@ class Handler(BaseHTTPRequestHandler):
 
             # 本地还没有这条打卡记录：让看板在 75 秒后单独核验本人一次。
             # 这是「晚打卡」唯一的补采机会——晨间统采早已跑完，不会再查第二遍。
-            if self.board is not None:
+            # 看板核验成功后发来的回调（trigger=board_verify）不能再反手入队，
+            # 否则「确认→回调→无证据→再入队」会形成无限循环。
+            if self.board is not None and str(payload.get("trigger") or "") != "board_verify":
                 try:
                     self.board.enqueue_verify(
                         event_id=str(event_id or task_id or ""),
